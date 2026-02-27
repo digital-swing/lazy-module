@@ -7,7 +7,9 @@
     "typescript",
     "typescriptreact"
   ],
-  "eslint.options": { "overrideConfigFile": ".eslintrc.cjs" },
+  "eslint.options": {
+    "overrideConfigFile": "eslint.config.ts"
+  },
   "auto-close-tag.SublimeText3Mode": true,
   "editor.defaultFormatter": "esbenp.prettier-vscode",
   "[json]": {
@@ -22,7 +24,9 @@
   "jest.autoRun": {
     "watch": false,
     "onSave": "test-file",
-    "onStartup": ["all-tests"]
+    "onStartup": [
+      "all-tests"
+    ]
   },
   "jest.showCoverageOnLoad": true,
   "jest.coverageFormatter": "GutterFormatter",
