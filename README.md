@@ -36,20 +36,23 @@ import  { LazyModule } from '@digital-swing/lazy-module';
 ### Simple
 
 ```js
-const moduleLoader = new moduleLoader({
-  trigger: '.trigger',
-  loader: 'my-module',
+const gallery = new LazyModule({
+  trigger: '.gallery',
+  loader: () => import('./gallery'),
+  callback: ({ Gallery }, el) => new Gallery(el),
 });
 
-moduleLoader.init()
+gallery.init();
 ```
 
-This will load the `my-module` module when it enters into view.
+The `./gallery` module is loaded when the first `.gallery` element enters the viewport. The callback then runs for each `.gallery` element when that element enters the viewport, once per element.
+
+`loader` is a function that returns a promise, or a list of such functions; the callback then receives the list of modules, in the same order. A module name such as `loader: 'my-module'` is not supported: a bundler cannot follow it.
 
 ### With custom parameters
 
 ```js
-const moduleLoader = new moduleLoader({
+const navigation = new LazyModule({
   trigger: '.swiper-button-next, .swiper-button-prev',
   loader: () => {
     import('swiper/css/navigation');
@@ -61,14 +64,41 @@ const moduleLoader = new moduleLoader({
   },
   on: 'scroll',
   dependsOn: [swiper],
-  observerOptions:{
-    root: document.querySelector('body'),
+  observerOptions: {
     rootMargin: '200px',
-    thresholds: 0.0,
-    }
+    threshold: 0.0,
+  },
 });
 
-moduleLoader.init()
+navigation.init();
+```
+
+### Choosing when to load
+
+`when` says when the module is loaded:
+
+| `when` | The module is loaded |
+| --- | --- |
+| `'interact'` (default) | on the interaction named by `on` |
+| `'idle'` | as soon as the browser is idle |
+| `'immediate'` | as soon as `init()` is called |
+
+`on` is only read in `interact` mode:
+
+| `on` | The callback runs |
+| --- | --- |
+| `'scroll'` (default) | for each trigger, when that trigger enters the viewport |
+| `'click'` | for every trigger, at the first click on one of them; the click is then dispatched again |
+| `'hover'` | for every trigger, when the pointer first enters one of them |
+
+In `idle` and `immediate` modes the callback runs for every trigger. Whatever the mode, nothing is loaded when the trigger matches no element.
+
+### Loading on demand
+
+`load()` loads the module without waiting for a trigger, and runs the callback for every trigger it has not run for yet. It returns a promise that resolves when everything is done and rejects with the failure otherwise. This is what `dependsOn` calls on each dependency.
+
+```js
+await gallery.load();
 ```
 
 ### Handling errors
@@ -88,7 +118,7 @@ const gallery = new LazyModule({
 gallery.init();
 ```
 
-The module is loaded once per instance. A failed loading is forgotten: the next hover, or a click on a trigger that has not been clicked yet, tries again.
+The module is loaded once per instance. A failure is forgotten: the next hover, the next time the trigger enters the viewport, or a click on a trigger that has not been clicked yet, tries again.
 
 ### Stopping
 
@@ -97,6 +127,21 @@ The module is loaded once per instance. A failed loading is forgotten: the next 
 ```js
 gallery.destroy();
 ```
+
+## Migrating from 4.x to 5.0
+
+| 4.x | 5.0 |
+| --- | --- |
+| `lazy: false` | `when: 'idle'` |
+| `lazy: true` | remove it: loading on interaction is the default |
+| no `trigger` | `trigger` is required; a module that only serves as a dependency still needs one, and is loaded by its dependents even when it matches no element |
+| `module._loadModule()` | `module.load()` |
+| `_handleIntersect`, `_handleClick` | private, no replacement |
+| `observerOptions.root` defaults to `document` | defaults to `null`, the viewport; pass `root: document` to keep the former behaviour |
+| in `scroll` mode, the callback runs for every trigger when the first one enters the viewport | the callback runs for each trigger when that trigger enters the viewport; use `when: 'idle'` or `load()` to run it for all of them at once |
+| a callback failing for several triggers is given to `onError` once | `onError` is called once per trigger that failed |
+
+`when` was already accepted in 4.x but ignored; it is now honoured, so check the instances that set it.
 
 ## 💬 Changelog
 

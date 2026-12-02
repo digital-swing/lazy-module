@@ -7,7 +7,10 @@ export class IntersectionObserverFake {
 
   private observed = new Set<Element>();
 
-  constructor(private readonly callback: IntersectionObserverCallback) {
+  constructor(
+    private readonly callback: IntersectionObserverCallback,
+    readonly options?: IntersectionObserverInit
+  ) {
     IntersectionObserverFake.instances.push(this);
   }
 
