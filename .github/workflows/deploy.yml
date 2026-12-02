@@ -3,42 +3,64 @@ on:
     tags:
       - "v*"
   workflow_dispatch:
+    inputs:
+      dry-run:
+        description: "Check the credentials and the package without publishing"
+        type: boolean
+        default: true
 name: Publish to npm registry
 jobs:
   publish:
     runs-on: ubuntu-latest
+    env:
+      NPM_REGISTRY: registry.npmjs.org
+      GITHUB_REGISTRY: npm.pkg.github.com
+      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+      GH_TOKEN: ${{ secrets.GH_TOKEN }}
+      # A tag push always publishes; a manual run only publishes when dry-run is unchecked.
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry-run }}
     steps:
       - uses: actions/checkout@v5
 
       - uses: pnpm/action-setup@v4
         name: Install pnpm
-        id: pnpm-install
         with:
-          version: 7
           run_install: false
 
       - uses: actions/setup-node@v5
         with:
+          node-version-file: ".nvmrc"
           cache: "pnpm"
 
-      - name: Create .npmrc file for github registry
-        run: |
-          echo '//npm.pkg.github.com/:_authToken=${{ secrets.GH_TOKEN }}
-          @digital-swing:registry=https://npm.pkg.github.com
-          always-auth = true
-          auto-install-peers=true' > ${{ github.workspace }}/.npmrc
-
-      - run: pnpm install
+      - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      - run: pnpm publish --access restricted --no-git-checks
+      - run: pnpm vitest run
 
-      - name: Create .npmrc file for npm registry
+      # Both registries are checked before anything is published, so that an
+      # expired token cannot leave a version on one registry and not the other.
+      - name: Check registry credentials
         run: |
-          echo '//registry.npmjs.org/:_authToken=${{ secrets.NPM_TOKEN  }}
-          @digital-swing:registry=https://registry.npmjs.org/
-          always-auth = true
-          auto-install-peers=true' >> ${{ github.workspace }}/.npmrc
+          use_registry() {
+            printf '%s\n' "@digital-swing:registry=https://$1/" "//$1/:_authToken=$2" > .npmrc
+          }
+          use_registry "$NPM_REGISTRY" "$NPM_TOKEN"
+          echo "npm registry: $(npm whoami --registry "https://$NPM_REGISTRY/")"
+          use_registry "$GITHUB_REGISTRY" "$GH_TOKEN"
+          echo "GitHub registry: $(npm whoami --registry "https://$GITHUB_REGISTRY/")"
 
-      - run: pnpm install
-      - run: pnpm build
-      - run: pnpm publish --access public --no-git-checks
+      - name: Publish
+        run: |
+          NAME="$(node -p "require('./package.json').name")"
+          VERSION="$(node -p "require('./package.json').version")"
+          publish() {
+            printf '%s\n' "@digital-swing:registry=https://$1/" "//$1/:_authToken=$2" > .npmrc
+            if [ "$(npm view "$NAME@$VERSION" version --registry "https://$1/" 2>/dev/null)" = "$VERSION" ]; then
+              echo "$NAME@$VERSION is already on $1, skipping"
+            elif [ "$DRY_RUN" = "true" ]; then
+              pnpm publish --dry-run --access "$3" --no-git-checks
+            else
+              pnpm publish --access "$3" --no-git-checks
+            fi
+          }
+          publish "$NPM_REGISTRY" "$NPM_TOKEN" public
+          publish "$GITHUB_REGISTRY" "$GH_TOKEN" restricted

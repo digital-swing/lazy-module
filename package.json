@@ -28,6 +28,7 @@
   "repository": "https://github.com/digital-swing/lazy-module.git",
   "author": "Lucas Demea <lucas@digital-swing.com>",
   "license": "MIT",
+  "packageManager": "pnpm@10.18.2",
   "engines": {
     "node": ">=v14.18.0"
   },
@@ -37,8 +38,8 @@
     "test": "vitest --passWithNoTests",
     "cov": "vitest run --coverage",
     "lint": "npm run lint:js && npm run lint:css",
-    "docs:html": "typedoc --readme none --out docs/types src/index.ts",
-    "docs:md": "typedoc --plugin typedoc-plugin-markdown --readme none --out docs/types src/index.ts",
+    "docs:html": "typedoc --tsconfig tsconfig.build.json --readme none --out docs/types src/index.ts",
+    "docs:md": "typedoc --tsconfig tsconfig.build.json --plugin typedoc-plugin-markdown --readme none --out docs/types src/index.ts",
     "docs:dev": "vuepress dev docs",
     "docs:vue": "vuepress build docs",
     "lint:js": "eslint resources/scripts",
