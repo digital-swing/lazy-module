@@ -1,73 +1,47 @@
-# This workflow will do a clean install of node dependencies, build the source code and run tests across different versions of node
-# For more information see: https://help.github.com/actions/language-and-framework-guides/using-nodejs-with-github-actions
-
 name: Code coverage
 
 on:
   push:
     branches:
       - main
-      - '!renovate/**'
     paths:
       - 'src/**'
+      - '.github/workflows/coverage.yml'
   pull_request:
     branches:
       - main
-      - '!renovate/**'
   workflow_dispatch:
 
 jobs:
   coverage:
-    runs-on: ${{ matrix.os }}
-
-    strategy:
-      matrix:
-        os: [ubuntu-latest]
-        node-version: [16.x]
+    runs-on: ubuntu-latest
 
     steps:
       - uses: actions/checkout@v5
 
       - uses: pnpm/action-setup@v4
         name: Install pnpm
-        id: pnpm-install
         with:
-          version: 7
           run_install: false
 
-      - name: Use Node.js ${{ matrix.node-version }} on ${{ matrix.os }}
-        uses: actions/setup-node@v5
+      - uses: actions/setup-node@v5
         with:
-          node-version: ${{ matrix.node-version }}
+          node-version-file: '.nvmrc'
           cache: 'pnpm'
-      - name: Create .npmrc file
-        run: |
-          echo '//registry.npmjs.org/:_authToken=${{ secrets.NPM_TOKEN  }}
-          @digital-swing:registry=https://registry.npmjs.org/
-          always-auth = true
-          auto-install-peers=true' >> ${{ github.workspace }}/.npmrc
 
-      - run: pnpm install
+      - run: pnpm install --frozen-lockfile
       - run: pnpm cov
 
-      # Only run the coverage once
-      - if: ${{ matrix.node-version == '16.x' }}
-        name: Get Coverage for badge
+      # The badge is only published for pushed branches, the README reads the one of main.
+      - name: Get coverage for badge
+        if: ${{ github.event_name == 'push' }}
         run: |
-          SUMMARY="$(npm run cov --coverageReporters='text-summary' | tail -3 | head -1)"
-          TOKENS=($SUMMARY)
-          COVERAGE=${TOKENS[2]%"%"}
-          [[ ${COVERAGE} = 'Unknown' ]] && COVERAGE_VAL=0 || COVERAGE_VAL=${COVERAGE}
-          echo "COVERAGE_VAL=${COVERAGE_VAL}" >> $GITHUB_ENV
-          echo "COVERAGE=${COVERAGE}" >> $GITHUB_ENV
-          REF=${{ github.ref }}
-          echo "github.ref: $REF"
-          IFS='/' read -ra PATHS <<< "$REF"
-          BRANCH_NAME="${PATHS[1]}_${PATHS[2]}"
-          echo $BRANCH_NAME
-          echo "BRANCH=$(echo ${BRANCH_NAME})" >> $GITHUB_ENV
-      - if: ${{ matrix.node-version == '16.x' }}
-        name: Create the Badge
+          COVERAGE="$(node -p "require('./coverage/coverage-summary.json').total.lines.pct")"
+          BRANCH="$(echo "${GITHUB_REF#refs/}" | tr '/' '_')"
+          echo "COVERAGE=${COVERAGE}" >> "$GITHUB_ENV"
+          echo "BRANCH=${BRANCH}" >> "$GITHUB_ENV"
+      - name: Create the badge
+        if: ${{ github.event_name == 'push' }}
         uses: schneegans/dynamic-badges-action@v1.7.0
         with:
           auth: ${{ secrets.BADGE_GIST_TOKEN }}
@@ -75,7 +49,7 @@ jobs:
           filename: ${{ github.event.repository.name }}__${{ env.BRANCH }}.json
           label: Test Coverage
           message: ${{ env.COVERAGE }}%
-          namedLogo: jest
-          valColorRange: ${{ env.COVERAGE_VAL }}
+          namedLogo: vitest
+          valColorRange: ${{ env.COVERAGE }}
           minColorRange: 50
           maxColorRange: 90
