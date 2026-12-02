@@ -71,6 +71,33 @@ const moduleLoader = new moduleLoader({
 moduleLoader.init()
 ```
 
+### Handling errors
+
+`onError` receives whatever a dependency, the loader or the callback threw or rejected with. When it is set, the failure no longer surfaces as an unhandled promise rejection.
+
+```js
+const gallery = new LazyModule({
+  trigger: '.gallery',
+  loader: () => import('./gallery'),
+  callback: ({ Gallery }, el) => new Gallery(el),
+  onError: (error) => {
+    console.error('The gallery could not be loaded', error);
+  },
+});
+
+gallery.init();
+```
+
+The module is loaded once per instance. A failed loading is forgotten: the next hover, or a click on a trigger that has not been clicked yet, tries again.
+
+### Stopping
+
+`destroy()` disconnects the observer and removes the event listeners, so the triggers no longer load the module. Call it when the triggers leave the page, for instance on a page transition. It is safe to call before or after the module has loaded.
+
+```js
+gallery.destroy();
+```
+
 ## 💬 Changelog
 
 Please [see the CHANGELOG](https://github.com/digital-swing/ripple/blob/main/CHANGELOG.md) for more information about what has changed recently.
