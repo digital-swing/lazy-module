@@ -47,6 +47,14 @@ export type LazyModuleConfig<
   observerOptions?: IntersectionObserverInit;
 
   /**
+   * Function called when a dependency, the loader or the callback fails.
+   * When it is set, the failure is not rethrown as an unhandled promise rejection.
+   *
+   * @param    error - What the dependency, the loader or the callback threw or rejected with
+   */
+  onError?: (error: unknown) => void;
+
+  /**
    * What triggers the module loading.
    */
   when?: 'immediate' | 'interact' | 'idle';
@@ -78,9 +86,14 @@ export class LazyModule<
     rootMargin: '0px 0px 0px 0px',
     threshold: 0.0,
   };
+  onError?: (error: unknown) => void;
+  private _hasTrigger: boolean;
+  private _loading?: Promise<void>;
+  private _teardowns: (() => void)[] = [];
 
   constructor(config: LazyModuleConfig<T, E>) {
     Object.assign(this, config);
+    this._hasTrigger = config.trigger !== undefined;
     this.trigger =
       typeof this.trigger === 'string'
         ? document.querySelectorAll<E>(this.trigger)
@@ -93,11 +106,14 @@ export class LazyModule<
   }
 
   init = () => {
-    if (this.trigger) {
+    if (!this._hasTrigger || this.trigger.length > 0) {
       switch (this.on) {
         case 'scroll':
           if ('requestIdleCallback' in window && !this.lazy) {
-            window.requestIdleCallback(this._loadModule);
+            const handle = window.requestIdleCallback(() =>
+              this._handled(this._loadModule())
+            );
+            this._teardowns.push(() => window.cancelIdleCallback(handle));
           } else {
             const observer = new IntersectionObserver(
               this._handleIntersect,
@@ -106,62 +122,100 @@ export class LazyModule<
             this.trigger.forEach((el: E) => {
               observer.observe(el);
             });
+            this._teardowns.push(() => observer.disconnect());
           }
           break;
         case 'click':
-          this.trigger.forEach((el: E) => {
-            el.addEventListener('click', (e) => this._handleClick(e), {
-              once: true,
-            });
-          });
+          this._listen(
+            'click',
+            (e) => this._handled(this._handleClick(e)),
+            { once: true }
+          );
           break;
         case 'hover':
-          this.trigger.forEach((el: E) => {
-            el.addEventListener('mouseenter', () => this._loadModule());
-          });
+          this._listen('mouseenter', () => this._handled(this._loadModule()));
           break;
       }
     }
   };
 
-  _loadModule = async () => {
-    await Promise.all(
-      this.dependsOn.map((module) => module._loadModule())
-    ).then(async () => {
-      let result: LoaderResult<T>;
-      if (typeof this.loader === 'function') {
-        result = (await (this.loader as LoaderFn)()) as LoaderResult<T>;
-      } else if (
-        Array.isArray(this.loader) &&
-        this.loader.every((l) => typeof l === 'function')
-      ) {
-        result = (await Promise.all(
-          (this.loader as LoaderFn[]).map((fn) => fn())
-        )) as LoaderResult<T>;
-      } else {
-        throw new Error('Invalid loader type');
-      }
+  /**
+   * Stops watching the triggers: the observer is disconnected and the listeners are removed,
+   * so the triggers no longer load the module. Safe to call at any time, more than once.
+   */
+  destroy = (): void => {
+    this._teardowns.splice(0).forEach((teardown) => teardown());
+  };
 
-      Array.prototype.forEach.call(this.trigger, (trig: E) => {
-        this.callback && void this.callback(result, trig);
-      });
+  private _listen = (
+    type: string,
+    listener: (e: Event) => void,
+    options?: AddEventListenerOptions
+  ) => {
+    this.trigger.forEach((el: E) => {
+      el.addEventListener(type, listener, options);
+      this._teardowns.push(() => el.removeEventListener(type, listener));
     });
+  };
+
+  /**
+   * Loads the dependencies, then the module, then runs the callback for every trigger.
+   * Runs once per instance: later and concurrent calls share the first call's promise.
+   * A failed loading is forgotten, so the next call tries again.
+   */
+  _loadModule = (): Promise<void> => {
+    this._loading ??= this._load().then(this.destroy, (error: unknown) => {
+      this._loading = undefined;
+      this.onError?.(error);
+      throw error;
+    });
+    return this._loading;
+  };
+
+  /**
+   * Ends a loading started by a trigger: the failure has already been given to `onError`,
+   * and stays an unhandled rejection when there is no `onError`.
+   */
+  private _handled = (loading: Promise<void>) => {
+    void loading.catch((error: unknown) => {
+      if (!this.onError) throw error;
+    });
+  };
+
+  private _load = async () => {
+    await Promise.all(this.dependsOn.map((module) => module._loadModule()));
+
+    let result: LoaderResult<T>;
+    if (typeof this.loader === 'function') {
+      result = (await (this.loader as LoaderFn)()) as LoaderResult<T>;
+    } else if (
+      Array.isArray(this.loader) &&
+      this.loader.every((l) => typeof l === 'function')
+    ) {
+      result = (await Promise.all(
+        (this.loader as LoaderFn[]).map((fn) => fn())
+      )) as LoaderResult<T>;
+    } else {
+      throw new Error('Invalid loader type');
+    }
+
+    await Promise.all(
+      Array.from(this.trigger, async (trig) => this.callback?.(result, trig))
+    );
   };
 
   _handleIntersect = (
     domElements: IntersectionObserverEntry[],
     observer: IntersectionObserver
   ) => {
-    domElements.forEach((el) => {
-      if (el.isIntersecting) {
-        void this._loadModule().finally(() => observer.disconnect());
-      }
-    });
+    if (domElements.some((el) => el.isIntersecting)) {
+      observer.disconnect();
+      this._handled(this._loadModule());
+    }
   };
 
   _handleClick = async (e: Event) => {
-    await this._loadModule().then(() => {
-      e.target?.dispatchEvent(new Event('click', { bubbles: true }));
-    });
+    await this._loadModule();
+    e.target?.dispatchEvent(new Event('click', { bubbles: true }));
   };
 }
