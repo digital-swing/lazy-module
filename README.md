@@ -36,20 +36,22 @@ import  { LazyModule } from '@digital-swing/lazy-module';
 ### Simple
 
 ```js
-const moduleLoader = new moduleLoader({
+const moduleLoader = new LazyModule({
   trigger: '.trigger',
-  loader: 'my-module',
+  loader: () => import('my-module'),
 });
 
 moduleLoader.init()
 ```
 
-This will load the `my-module` module when it enters into view.
+This will load the `my-module` module when a `.trigger` element enters into view.
+
+Nothing is loaded when the trigger matches no element, so the same code can run on every page.
 
 ### With custom parameters
 
 ```js
-const moduleLoader = new moduleLoader({
+const moduleLoader = new LazyModule({
   trigger: '.swiper-button-next, .swiper-button-prev',
   loader: () => {
     import('swiper/css/navigation');
@@ -69,6 +71,43 @@ const moduleLoader = new moduleLoader({
 });
 
 moduleLoader.init()
+```
+
+### Loading and callback guarantees
+
+- The loader and its dependencies run once per instance, however many elements trigger it and however often.
+- The callback runs once per trigger element and is awaited. On `scroll`, the first visible element triggers the callback for all of them.
+- `click` and `hover` listeners are removed once the module has loaded. A load that failed can be triggered again.
+
+### Handling errors
+
+`onError` receives whatever a loader or a dependency rejected with, and whatever the callback threw. A callback failing on one element does not prevent it from running on the others. Without `onError`, failures surface as unhandled promise rejections.
+
+```js
+const moduleLoader = new LazyModule({
+  trigger: '[data-widget]',
+  loader: () => import('./widget'),
+  callback: (module, el) => module.default(el),
+  onError: (error) => console.error('widget', error),
+});
+
+moduleLoader.init()
+```
+
+### Cleaning up
+
+`destroy()` disconnects the observer and removes the pending listeners. Call it when the trigger elements leave the page without a full reload. It is safe to call at any time; a load already in flight completes, but its callback is not run. A destroyed instance cannot be restarted: create a new one for the new elements.
+
+```js
+const moduleLoader = new LazyModule({
+  trigger: container.querySelectorAll('[data-widget]'),
+  loader: () => import('./widget'),
+});
+
+moduleLoader.init()
+
+// later, when the container is replaced
+moduleLoader.destroy()
 ```
 
 ## 💬 Changelog
