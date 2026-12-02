@@ -3,12 +3,16 @@
   "include": [
     "src/**/*.ts",
     "src/**/*.test.ts",
-    "config.ts",
-    "jest.config.ts"
+    "config.ts"
   ],
   "exclude": [],
   "compilerOptions": {
     "composite": true,
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
     "plugins": [
       {
         "cacheBetweenTests": false
