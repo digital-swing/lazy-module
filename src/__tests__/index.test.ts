@@ -223,6 +223,24 @@ describe('LazyModule', () => {
     });
   });
 
+  describe('when an option is given as undefined', () => {
+    it('keeps the default interaction', async () => {
+      const [el] = render('<div class="widget"></div>');
+      const loader = vi.fn(() => Promise.resolve(widget));
+      new LazyModule({
+        loader,
+        on: undefined,
+        trigger: '.widget',
+        when: undefined,
+      }).init();
+
+      observer().intersect(el);
+      await settle();
+
+      expect(loader).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe('load', () => {
     it('loads the module and runs the callback for every trigger without waiting for them', async () => {
       const [first, second] = render(
@@ -302,6 +320,31 @@ describe('LazyModule', () => {
     });
   });
 
+  describe('when the module is loaded by a click', () => {
+    it('gives the click back to the page with the details of the original', async () => {
+      const [el] = render('<div class="widget"></div>');
+      const clicks: MouseEvent[] = [];
+      new LazyModule({
+        callback: (_module, widgetEl) => {
+          widgetEl.addEventListener('click', (e) => clicks.push(e as MouseEvent));
+        },
+        loader: () => Promise.resolve(widget),
+        on: 'click',
+        trigger: '.widget',
+      }).init();
+
+      el.dispatchEvent(
+        new MouseEvent('click', { bubbles: true, clientX: 12, ctrlKey: true })
+      );
+      await settle();
+
+      expect(clicks).toHaveLength(1);
+      expect(clicks[0]).toBeInstanceOf(MouseEvent);
+      expect(clicks[0].clientX).toBe(12);
+      expect(clicks[0].ctrlKey).toBe(true);
+    });
+  });
+
   describe('when a trigger is hovered', () => {
     it('does not reload the module nor rerun the callback on a second hover', async () => {
       const [el] = render('<div class="widget"></div>');
@@ -316,6 +359,36 @@ describe('LazyModule', () => {
 
       expect(loader).toHaveBeenCalledTimes(1);
       expect(callback).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('when a trigger takes the focus in hover mode', () => {
+    it('loads the module and runs the callback', async () => {
+      const [el] = render('<a class="widget" href="#"></a>');
+      const loader = vi.fn(() => Promise.resolve(widget));
+      const callback = vi.fn();
+      new LazyModule({ callback, loader, on: 'hover', trigger: '.widget' }).init();
+
+      el.focus();
+      await settle();
+
+      expect(loader).toHaveBeenCalledTimes(1);
+      expect(callback.mock.calls).toEqual([[widget, el]]);
+    });
+  });
+
+  describe('when a trigger is touched in hover mode', () => {
+    it('loads the module and runs the callback', async () => {
+      const [el] = render('<div class="widget"></div>');
+      const loader = vi.fn(() => Promise.resolve(widget));
+      const callback = vi.fn();
+      new LazyModule({ callback, loader, on: 'hover', trigger: '.widget' }).init();
+
+      el.dispatchEvent(new Event('touchstart', { bubbles: true }));
+      await settle();
+
+      expect(loader).toHaveBeenCalledTimes(1);
+      expect(callback.mock.calls).toEqual([[widget, el]]);
     });
   });
 
