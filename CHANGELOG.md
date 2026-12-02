@@ -1,5 +1,24 @@
 # Changelog
 
+## [5.0.0](https://github.com/digital-swing/lazy-module/compare/v4.1.0...v5.0.0) (2026-12-02)
+
+
+### ⚠ BREAKING CHANGES
+
+* the options are read-only on the instance.
+* `onError` is called once per trigger whose callback failed.
+
+### Added
+
+* Keep the details of the click and load on focus and touch ([#877](https://github.com/digital-swing/lazy-module/issues/877)) ([78f1683](https://github.com/digital-swing/lazy-module/commit/78f1683f15a0676bce4ee3cf7982728c82eac717))
+* Run the callback per trigger and honour `when` ([#870](https://github.com/digital-swing/lazy-module/issues/870)) ([1058b5d](https://github.com/digital-swing/lazy-module/commit/1058b5d6d834823ad1c17fa64a8147f0c87ea3fa)), closes [#864](https://github.com/digital-swing/lazy-module/issues/864)
+
+
+### Documentation
+
+* Complete the README ([#875](https://github.com/digital-swing/lazy-module/issues/875)) ([8c379b8](https://github.com/digital-swing/lazy-module/commit/8c379b87570a3ac36c074a7b3e449640edade387))
+* Point the changelog link to this repository ([#876](https://github.com/digital-swing/lazy-module/issues/876)) ([b75fb34](https://github.com/digital-swing/lazy-module/commit/b75fb34edfee24d964165d3fc3f867ef525ba21f))
+
 ## [4.1.0](https://github.com/digital-swing/lazy-module/compare/v4.0.0...v4.1.0) (2026-12-02)
 
 
