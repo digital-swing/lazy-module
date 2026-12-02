@@ -25,11 +25,19 @@ npm install @digital-swing/lazy-module
 yarn add @digital-swing/lazy-module
 ```
 
-Then import it as a esm package in your app :
+### pnpm
+
+```console
+pnpm add @digital-swing/lazy-module
+```
+
+Then import it in your app:
 
 ```js
-import  { LazyModule } from '@digital-swing/lazy-module';
+import { LazyModule } from '@digital-swing/lazy-module';
 ```
+
+The package ships an ES module and a CommonJS build, with their TypeScript declarations. It has no dependency.
 
 ## 🛠️ Usage
 
@@ -45,13 +53,19 @@ const gallery = new LazyModule({
 gallery.init();
 ```
 
-The `./gallery` module is loaded when the first `.gallery` element enters the viewport. The callback then runs for each `.gallery` element when that element enters the viewport, once per element.
+Nothing is watched until `init()` is called. The `./gallery` module is loaded when the first `.gallery` element enters the viewport. The callback then runs for each `.gallery` element when that element enters the viewport, once per element.
 
 `loader` is a function that returns a promise, or a list of such functions; the callback then receives the list of modules, in the same order. A module name such as `loader: 'my-module'` is not supported: a bundler cannot follow it.
 
 ### With custom parameters
 
 ```js
+const swiper = new LazyModule({
+  trigger: '.swiper',
+  loader: () => import('swiper'),
+  callback: ({ Swiper }, el) => new Swiper(el),
+});
+
 const navigation = new LazyModule({
   trigger: '.swiper-button-next, .swiper-button-prev',
   loader: () => {
@@ -70,8 +84,26 @@ const navigation = new LazyModule({
   },
 });
 
+swiper.init();
 navigation.init();
 ```
+
+### Options
+
+| Option | Type | Default | |
+| --- | --- | --- | --- |
+| `trigger` | `string \| NodeListOf<Element>` | required | The elements to watch: a CSS selector or a list of elements |
+| `loader` | `() => Promise` or a list of them | required | Loads the module |
+| `callback` | `(module, element) => void \| Promise<void>` | none | Runs once per trigger, after the module is loaded |
+| `when` | `'interact' \| 'idle' \| 'immediate'` | `'interact'` | When the module is loaded |
+| `on` | `'scroll' \| 'click' \| 'hover'` | `'scroll'` | The interaction that loads the module in `interact` mode |
+| `dependsOn` | `LazyModule \| LazyModule[]` | none | Modules to load first |
+| `observerOptions` | `IntersectionObserverInit` | the viewport, no margin, threshold `0` | Options of the observer in `scroll` mode |
+| `onError` | `(error) => void` | none | Receives the failure of a dependency, the loader or the callback |
+
+A selector is resolved once, when the instance is created: an element added to the page afterwards is not watched. Create a new instance for it, or pass the elements yourself.
+
+The callback can return a promise: `load()` and the modules that depend on this one wait for it.
 
 ### Choosing when to load
 
@@ -91,7 +123,7 @@ navigation.init();
 | `'click'` | for every trigger, at the first click on one of them; the click is then dispatched again |
 | `'hover'` | for every trigger, when the pointer first enters one of them |
 
-In `idle` and `immediate` modes the callback runs for every trigger. Whatever the mode, nothing is loaded when the trigger matches no element.
+`idle` uses `requestIdleCallback`, and a timer in the browsers that do not have it. In `idle` and `immediate` modes the callback runs for every trigger. Whatever the mode, nothing is loaded when the trigger matches no element.
 
 ### Loading on demand
 
@@ -100,6 +132,29 @@ In `idle` and `immediate` modes the callback runs for every trigger. Whatever th
 ```js
 await gallery.load();
 ```
+
+### Dependencies
+
+`dependsOn` names the modules that must be ready first. Before its own loader runs, a module loads each dependency and waits for its callback to have run for all of its triggers.
+
+```js
+const map = new LazyModule({
+  trigger: '.map',
+  loader: () => import('./map'),
+  callback: ({ createMap }, el) => createMap(el),
+});
+
+const markers = new LazyModule({
+  trigger: '.map-marker',
+  loader: () => import('./markers'),
+  callback: ({ addMarker }, el) => addMarker(el),
+  dependsOn: map,
+});
+
+markers.init();
+```
+
+A dependency does not need `init()`: call it only if the dependency must also load on its own trigger. A dependency whose trigger matches no element is still loaded by its dependents; its callback then has nothing to run for.
 
 ### Handling errors
 
@@ -128,6 +183,40 @@ The module is loaded once per instance. A failure is forgotten: the next hover, 
 gallery.destroy();
 ```
 
+Once the callback has run for every trigger, the instance stops watching by itself.
+
+### TypeScript
+
+The module given to the callback is typed from the loader. With a list of loaders, it is a tuple in the same order.
+
+```ts
+new LazyModule({
+  trigger: '.chart',
+  loader: [() => import('./chart'), () => import('./theme')],
+  callback: ([{ Chart }, { theme }], el) => {
+    new Chart(el, theme);
+  },
+});
+```
+
+With a selector, the element is typed as `Element`. Pass the elements to get a narrower type:
+
+```ts
+new LazyModule({
+  trigger: document.querySelectorAll<HTMLVideoElement>('video[data-src]'),
+  loader: () => import('./player'),
+  callback: ({ play }, video) => {
+    play(video.dataset.src);
+  },
+});
+```
+
+`LazyModuleConfig` is exported for the code that builds the configuration elsewhere.
+
+### Browser support
+
+The `scroll` mode needs `IntersectionObserver`. The other modes only need promises and dynamic `import()`, or whatever your bundler turns it into.
+
 ## Migrating from 4.x to 5.0
 
 | 4.x | 5.0 |
@@ -147,13 +236,16 @@ gallery.destroy();
 
 Please [see the CHANGELOG](https://github.com/digital-swing/ripple/blob/main/CHANGELOG.md) for more information about what has changed recently.
 
+## API
+
+[See the full API in the docs](https://digital-swing.github.io/lazy-module/types/types/LazyModuleConfig.html).
+
 ## 🐛 Testing
 
 ```console
-npm test
+pnpm install
+pnpm test
 ```
-
-[See the full API in the docs](https://digital-swing.github.io/lazy-module/types/types/LazyModuleConfig.html).
 
 ## 🌍 Contributing
 
