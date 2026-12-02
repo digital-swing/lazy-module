@@ -9,14 +9,21 @@ on:
         type: boolean
         default: true
 name: Publish to npm registry
+permissions:
+  contents: read
 jobs:
   publish:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # Lets npm exchange a GitHub OIDC token for a publish credential (trusted publishing).
+      id-token: write
     env:
       NPM_REGISTRY: registry.npmjs.org
       GITHUB_REGISTRY: npm.pkg.github.com
-      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
       GH_TOKEN: ${{ secrets.GH_TOKEN }}
+      # The .npmrc of the repository reads this variable; empty, no token is sent to npmjs.org.
+      NPM_TOKEN: ""
       # A tag push always publishes; a manual run only publishes when dry-run is unchecked.
       DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry-run }}
     steps:
@@ -32,40 +39,48 @@ jobs:
           node-version-file: ".nvmrc"
           cache: "pnpm"
 
+      # Trusted publishing needs npm 11.5.1 or later; Node 22 ships npm 10.
+      - run: npm install --global npm@11
+
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - run: pnpm vitest run
 
-      # Both registries are checked before anything is published, so that an
-      # expired token cannot leave a version on one registry and not the other.
+      # npmjs.org is published to through trusted publishing: there is no token to check,
+      # and it comes first, so a refusal leaves nothing published anywhere. The GitHub
+      # token is checked before anything is published, so that an expired token cannot
+      # leave a version on one registry and not the other.
       - name: Check registry credentials
         run: |
-          check() {
-            printf '%s\n' "@digital-swing:registry=https://$1/" "//$1/:_authToken=$2" > .npmrc
-            if ! USER="$(npm whoami --registry "https://$1/")"; then
-              echo "::error::The token for $1 was refused"
-              return 1
-            fi
-            echo "$1: $USER"
-          }
-          FAILED=0
-          check "$NPM_REGISTRY" "$NPM_TOKEN" || FAILED=1
-          check "$GITHUB_REGISTRY" "$GH_TOKEN" || FAILED=1
-          exit "$FAILED"
+          printf '%s\n' "@digital-swing:registry=https://$GITHUB_REGISTRY/" "//$GITHUB_REGISTRY/:_authToken=$GH_TOKEN" > .npmrc
+          if ! USER="$(npm whoami --registry "https://$GITHUB_REGISTRY/")"; then
+            echo "::error::The token for $GITHUB_REGISTRY was refused"
+            exit 1
+          fi
+          echo "$GITHUB_REGISTRY: $USER"
 
       - name: Publish
         run: |
           NAME="$(node -p "require('./package.json').name")"
           VERSION="$(node -p "require('./package.json').version")"
-          publish() {
-            printf '%s\n' "@digital-swing:registry=https://$1/" "//$1/:_authToken=$2" > .npmrc
-            if [ "$(npm view "$NAME@$VERSION" version --registry "https://$1/" 2>/dev/null)" = "$VERSION" ]; then
-              echo "$NAME@$VERSION is already on $1, skipping"
-            elif [ "$DRY_RUN" = "true" ]; then
-              pnpm publish --dry-run --access "$3" --no-git-checks
-            else
-              pnpm publish --access "$3" --no-git-checks
-            fi
+          published() {
+            [ "$(npm view "$NAME@$VERSION" version --registry "https://$1/" 2>/dev/null)" = "$VERSION" ]
           }
-          publish "$NPM_REGISTRY" "$NPM_TOKEN" public
-          publish "$GITHUB_REGISTRY" "$GH_TOKEN" restricted
+
+          printf '%s\n' "@digital-swing:registry=https://$NPM_REGISTRY/" > .npmrc
+          if published "$NPM_REGISTRY"; then
+            echo "$NAME@$VERSION is already on $NPM_REGISTRY, skipping"
+          elif [ "$DRY_RUN" = "true" ]; then
+            npm publish --dry-run --access public
+          else
+            npm publish --access public
+          fi
+
+          printf '%s\n' "@digital-swing:registry=https://$GITHUB_REGISTRY/" "//$GITHUB_REGISTRY/:_authToken=$GH_TOKEN" > .npmrc
+          if published "$GITHUB_REGISTRY"; then
+            echo "$NAME@$VERSION is already on $GITHUB_REGISTRY, skipping"
+          elif [ "$DRY_RUN" = "true" ]; then
+            pnpm publish --dry-run --access restricted --no-git-checks
+          else
+            pnpm publish --access restricted --no-git-checks
+          fi
