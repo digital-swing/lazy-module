@@ -120,8 +120,8 @@ The callback can return a promise: `load()` and the modules that depend on this 
 | `on` | The callback runs |
 | --- | --- |
 | `'scroll'` (default) | for each trigger, when that trigger enters the viewport |
-| `'click'` | for every trigger, at the first click on one of them; the click is then dispatched again |
-| `'hover'` | for every trigger, when the pointer first enters one of them |
+| `'click'` | for every trigger, at the first click on one of them; the click is then dispatched again, with the coordinates, button and modifier keys of the original |
+| `'hover'` | for every trigger, when the pointer first enters one of them, or when one of them is focused or touched |
 
 `idle` uses `requestIdleCallback`, and a timer in the browsers that do not have it. In `idle` and `immediate` modes the callback runs for every trigger. Whatever the mode, nothing is loaded when the trigger matches no element.
 
@@ -229,6 +229,7 @@ The `scroll` mode needs `IntersectionObserver`. The other modes only need promis
 | `observerOptions.root` defaults to `document` | defaults to `null`, the viewport; pass `root: document` to keep the former behaviour |
 | in `scroll` mode, the callback runs for every trigger when the first one enters the viewport | the callback runs for each trigger when that trigger enters the viewport; use `when: 'idle'` or `load()` to run it for all of them at once |
 | a callback failing for several triggers is given to `onError` once | `onError` is called once per trigger that failed |
+| `module.when = 'idle'`, or any other option changed on the instance | the options are read-only on the instance: give them to the constructor |
 
 `when` was already accepted in 4.x but ignored; it is now honoured, so check the instances that set it.
 

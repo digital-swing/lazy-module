@@ -70,35 +70,40 @@ export class LazyModule<
   const T extends LoaderType = LoaderType,
   E extends Element = Element
 > {
-  trigger!: NodeListOf<E>;
-  loader!: T;
-  callback?: (module: LoaderResult<T>, element: E) => void | Promise<void>;
-  when: 'immediate' | 'interact' | 'idle' = 'interact';
-  on: 'scroll' | 'click' | 'hover' = 'scroll';
+  readonly trigger: NodeListOf<E>;
+  readonly loader: T;
+  readonly callback?: (
+    module: LoaderResult<T>,
+    element: E
+  ) => void | Promise<void>;
+  readonly when: 'immediate' | 'interact' | 'idle';
+  readonly on: 'scroll' | 'click' | 'hover';
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- a dependency can have any loader
-  dependsOn: LazyModule<any>[] = [];
-  observerOptions: IntersectionObserverInit = {
-    root: null,
-    rootMargin: '0px 0px 0px 0px',
-    threshold: 0.0,
-  };
-  onError?: (error: unknown) => void;
+  readonly dependsOn: readonly LazyModule<any>[];
+  readonly observerOptions: IntersectionObserverInit;
+  readonly onError?: (error: unknown) => void;
   private _module?: Promise<LoaderResult<T>>;
   private _runs = new Map<E, Promise<void>>();
   private _done = new Set<E>();
   private _teardowns: (() => void)[] = [];
 
   constructor(config: LazyModuleConfig<T, E>) {
-    Object.assign(this, config);
     this.trigger =
-      typeof this.trigger === 'string'
-        ? document.querySelectorAll<E>(this.trigger)
-        : this.trigger;
-    this.dependsOn = Array.isArray(this.dependsOn)
-      ? this.dependsOn
-      : this.dependsOn
-      ? [this.dependsOn]
-      : [];
+      typeof config.trigger === 'string'
+        ? document.querySelectorAll<E>(config.trigger)
+        : config.trigger;
+    this.loader = config.loader;
+    this.callback = config.callback;
+    this.when = config.when ?? 'interact';
+    this.on = config.on ?? 'scroll';
+    this.dependsOn = config.dependsOn ? [config.dependsOn].flat() : [];
+    this.observerOptions = {
+      root: null,
+      rootMargin: '0px 0px 0px 0px',
+      threshold: 0.0,
+      ...config.observerOptions,
+    };
+    this.onError = config.onError;
   }
 
   init = () => {
@@ -146,6 +151,10 @@ export class LazyModule<
         break;
       case 'hover':
         this._listen('mouseenter', () => this._handled(this.load()));
+        this._listen('focusin', () => this._handled(this.load()));
+        this._listen('touchstart', () => this._handled(this.load()), {
+          passive: true,
+        });
         break;
     }
   };
@@ -257,6 +266,9 @@ export class LazyModule<
 
   private _handleClick = async (e: Event) => {
     await this.load();
-    e.target?.dispatchEvent(new Event('click', { bubbles: true }));
+    // The event is its own init dictionary: the copy keeps its class (a click is a
+    // PointerEvent in a browser), its coordinates, its button and its modifier keys.
+    const Click = e.constructor as new (type: string, init: EventInit) => Event;
+    e.target?.dispatchEvent(new Click(e.type, e));
   };
 }
