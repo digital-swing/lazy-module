@@ -1,14 +1,14 @@
 type LoaderFn<T = unknown> = () => Promise<T>;
-type LoaderType = LoaderFn<any> | readonly LoaderFn<any>[];
+type LoaderType = LoaderFn<unknown> | readonly LoaderFn<unknown>[];
 
 // Utilitaire pour extraire le type de chaque LoaderFn dans un tuple
-type LoaderResults<T extends readonly LoaderFn<any>[]> = {
+type LoaderResults<T extends readonly LoaderFn<unknown>[]> = {
   [K in keyof T]: T[K] extends LoaderFn<infer R> ? R : never;
 };
 
 type LoaderResult<T extends LoaderType> = T extends LoaderFn<infer R>
   ? R
-  : T extends readonly LoaderFn<any>[]
+  : T extends readonly LoaderFn<unknown>[]
   ? LoaderResults<T>
   : never;
 
@@ -27,6 +27,7 @@ export type LazyModuleConfig<
   /**
    * LazyModules dependencies, in case one or many other modules must be loaded first.
    */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- a dependency can have any loader
   dependsOn?: LazyModule<any> | LazyModule<any>[];
 
   /**
@@ -74,6 +75,7 @@ export class LazyModule<
   callback?: (module: LoaderResult<T>, element: E) => void | Promise<void>;
   when: 'immediate' | 'interact' | 'idle' = 'interact';
   on: 'scroll' | 'click' | 'hover' = 'scroll';
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- a dependency can have any loader
   dependsOn: LazyModule<any>[] = [];
   observerOptions: IntersectionObserverInit = {
     root: null,
@@ -228,7 +230,7 @@ export class LazyModule<
     await Promise.all(this.dependsOn.map((module) => module.load()));
 
     if (typeof this.loader === 'function') {
-      return (await (this.loader as LoaderFn)()) as LoaderResult<T>;
+      return (await this.loader()) as LoaderResult<T>;
     }
     if (
       Array.isArray(this.loader) &&

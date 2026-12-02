@@ -108,6 +108,9 @@ const config: any = tsLint.config(
 
     settings: {
       'import/core-modules': [],
+      'import/resolver': {
+        node: { extensions: ['.js', '.ts'] },
+      },
       'import/ignore': [
         'node_modules',
         '\\.(coffee|scss|css|less|hbs|svg|json)$',
