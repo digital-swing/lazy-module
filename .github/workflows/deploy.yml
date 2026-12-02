@@ -40,13 +40,18 @@ jobs:
       # expired token cannot leave a version on one registry and not the other.
       - name: Check registry credentials
         run: |
-          use_registry() {
+          check() {
             printf '%s\n' "@digital-swing:registry=https://$1/" "//$1/:_authToken=$2" > .npmrc
+            if ! USER="$(npm whoami --registry "https://$1/")"; then
+              echo "::error::The token for $1 was refused"
+              return 1
+            fi
+            echo "$1: $USER"
           }
-          use_registry "$NPM_REGISTRY" "$NPM_TOKEN"
-          echo "npm registry: $(npm whoami --registry "https://$NPM_REGISTRY/")"
-          use_registry "$GITHUB_REGISTRY" "$GH_TOKEN"
-          echo "GitHub registry: $(npm whoami --registry "https://$GITHUB_REGISTRY/")"
+          FAILED=0
+          check "$NPM_REGISTRY" "$NPM_TOKEN" || FAILED=1
+          check "$GITHUB_REGISTRY" "$GH_TOKEN" || FAILED=1
+          exit "$FAILED"
 
       - name: Publish
         run: |
