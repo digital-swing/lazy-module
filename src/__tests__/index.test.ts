@@ -58,7 +58,7 @@ describe('LazyModule', () => {
     it('does not load the module when the browser is idle', async () => {
       render('');
       const loader = vi.fn(() => Promise.resolve(widget));
-      new LazyModule({ lazy: false, loader, trigger: '.widget' }).init();
+      new LazyModule({ loader, trigger: '.widget', when: 'idle' }).init();
 
       runIdle();
       await settle();
@@ -67,19 +67,110 @@ describe('LazyModule', () => {
     });
   });
 
-  describe('when no trigger is given', () => {
-    it('loads the module when the browser is idle', async () => {
+  describe('when loading is deferred to idle time', () => {
+    it('loads the module and runs the callback for every trigger once the browser is idle', async () => {
+      const [first, second] = render(
+        '<div class="widget"></div><div class="widget"></div>'
+      );
       const loader = vi.fn(() => Promise.resolve(widget));
-      new LazyModule({ lazy: false, loader }).init();
+      const callback = vi.fn();
+      new LazyModule({ callback, loader, trigger: '.widget', when: 'idle' }).init();
+
+      await settle();
+      expect(loader).not.toHaveBeenCalled();
 
       runIdle();
+      await settle();
+
+      expect(loader).toHaveBeenCalledTimes(1);
+      expect(callback.mock.calls).toEqual([
+        [widget, first],
+        [widget, second],
+      ]);
+    });
+
+    it('still loads the module in a browser without requestIdleCallback', async () => {
+      vi.stubGlobal('requestIdleCallback', undefined);
+      render('<div class="widget"></div>');
+      const loader = vi.fn(() => Promise.resolve(widget));
+      new LazyModule({ loader, trigger: '.widget', when: 'idle' }).init();
+
+      await settle();
       await settle();
 
       expect(loader).toHaveBeenCalledTimes(1);
     });
   });
 
+  describe('when loading is immediate', () => {
+    it('loads the module and runs the callback for every trigger on init', async () => {
+      const [first, second] = render(
+        '<div class="widget"></div><div class="widget"></div>'
+      );
+      const loader = vi.fn(() => Promise.resolve(widget));
+      const callback = vi.fn();
+      new LazyModule({ callback, loader, trigger: '.widget', when: 'immediate' }).init();
+
+      await settle();
+
+      expect(loader).toHaveBeenCalledTimes(1);
+      expect(callback.mock.calls).toEqual([
+        [widget, first],
+        [widget, second],
+      ]);
+    });
+
+    it('does not load the module when the trigger matches no element', async () => {
+      render('');
+      const loader = vi.fn(() => Promise.resolve(widget));
+      new LazyModule({ loader, trigger: '.widget', when: 'immediate' }).init();
+
+      await settle();
+
+      expect(loader).not.toHaveBeenCalled();
+    });
+  });
+
   describe('when triggers scroll into view', () => {
+    it('runs the callback for the visible trigger only', async () => {
+      const [first] = render(
+        '<div class="widget"></div><div class="widget"></div>'
+      );
+      const callback = vi.fn();
+      new LazyModule({
+        callback,
+        loader: () => Promise.resolve(widget),
+        trigger: '.widget',
+      }).init();
+
+      observer().intersect(first);
+      await settle();
+
+      expect(callback.mock.calls).toEqual([[widget, first]]);
+    });
+
+    it('runs the callback for each trigger when it becomes visible, loading the module once', async () => {
+      const [first, second] = render(
+        '<div class="widget"></div><div class="widget"></div>'
+      );
+      const loader = vi.fn(() => Promise.resolve(widget));
+      const callback = vi.fn();
+      new LazyModule({ callback, loader, trigger: '.widget' }).init();
+
+      observer().intersect(first);
+      await settle();
+      observer().intersect(second);
+      await settle();
+      observer().intersect(first, second);
+      await settle();
+
+      expect(loader).toHaveBeenCalledTimes(1);
+      expect(callback.mock.calls).toEqual([
+        [widget, first],
+        [widget, second],
+      ]);
+    });
+
     it('loads the module once and runs the callback once per trigger when several intersect together', async () => {
       const [first, second] = render(
         '<div class="widget"></div><div class="widget"></div>'
@@ -96,6 +187,118 @@ describe('LazyModule', () => {
         [widget, first],
         [widget, second],
       ]);
+    });
+
+    it('runs the callback again on the next intersection of a trigger it failed for', async () => {
+      const [first] = render('<div class="widget"></div>');
+      const loader = vi.fn(() => Promise.resolve(widget));
+      const callback = vi
+        .fn()
+        .mockRejectedValueOnce(new Error('not ready'))
+        .mockResolvedValue(undefined);
+      new LazyModule({
+        callback,
+        loader,
+        onError: () => undefined,
+        trigger: '.widget',
+      }).init();
+
+      observer().intersect(first);
+      await settle();
+      observer().intersect(first);
+      await settle();
+
+      expect(loader).toHaveBeenCalledTimes(1);
+      expect(callback).toHaveBeenCalledTimes(2);
+    });
+
+    it('watches the viewport by default', () => {
+      render('<div class="widget"></div>');
+      new LazyModule({
+        loader: () => Promise.resolve(widget),
+        trigger: '.widget',
+      }).init();
+
+      expect(observer().options?.root).toBeNull();
+    });
+  });
+
+  describe('load', () => {
+    it('loads the module and runs the callback for every trigger without waiting for them', async () => {
+      const [first, second] = render(
+        '<div class="widget"></div><div class="widget"></div>'
+      );
+      const loader = vi.fn(() => Promise.resolve(widget));
+      const callback = vi.fn();
+      const module = new LazyModule({ callback, loader, trigger: '.widget' });
+
+      await module.load();
+      await module.load();
+
+      expect(loader).toHaveBeenCalledTimes(1);
+      expect(callback.mock.calls).toEqual([
+        [widget, first],
+        [widget, second],
+      ]);
+    });
+
+    it('does not run the callback again for a trigger that already scrolled into view', async () => {
+      const [first, second] = render(
+        '<div class="widget"></div><div class="widget"></div>'
+      );
+      const callback = vi.fn();
+      const module = new LazyModule({
+        callback,
+        loader: () => Promise.resolve(widget),
+        trigger: '.widget',
+      });
+      module.init();
+      observer().intersect(first);
+      await settle();
+
+      await module.load();
+      observer().intersect(second);
+      await settle();
+
+      expect(callback.mock.calls).toEqual([
+        [widget, first],
+        [widget, second],
+      ]);
+    });
+
+    it('passes the modules of a list of loaders to the callback, in order', async () => {
+      const [el] = render('<div class="widget"></div>');
+      const callback = vi.fn();
+      const module = new LazyModule({
+        callback,
+        loader: [() => Promise.resolve('core'), () => Promise.resolve('plugin')],
+        trigger: '.widget',
+      });
+
+      await module.load();
+
+      expect(callback.mock.calls).toEqual([[['core', 'plugin'], el]]);
+    });
+
+    it('rejects a module name given instead of a loader function', async () => {
+      render('<div class="widget"></div>');
+      const module = new LazyModule({
+        loader: 'my-module' as unknown as () => Promise<unknown>,
+        trigger: '.widget',
+      });
+
+      await expect(module.load()).rejects.toThrow('Invalid loader type');
+    });
+
+    it('rejects with the failure of the loader', async () => {
+      render('<div class="widget"></div>');
+      const failure = new Error('offline');
+      const module = new LazyModule({
+        loader: () => Promise.reject(failure),
+        trigger: '.widget',
+      });
+
+      await expect(module.load()).rejects.toBe(failure);
     });
   });
 
@@ -162,7 +365,10 @@ describe('LazyModule', () => {
     it('loads the shared dependency once', async () => {
       const [el] = render('<div class="widget"></div>');
       const dependencyLoader = vi.fn(() => Promise.resolve('dependency'));
-      const dependency = new LazyModule({ loader: dependencyLoader });
+      const dependency = new LazyModule({
+        loader: dependencyLoader,
+        trigger: '.dependency',
+      });
       const options = { dependsOn: dependency, on: 'click', trigger: '.widget' } as const;
       const loaders = [vi.fn(() => Promise.resolve('a')), vi.fn(() => Promise.resolve('b'))];
       loaders.forEach((loader) => new LazyModule({ ...options, loader }).init());
@@ -214,7 +420,10 @@ describe('LazyModule', () => {
     it('reports a failing dependency', async () => {
       const [el] = render('<div class="widget"></div>');
       const onError = vi.fn();
-      const dependency = new LazyModule({ loader: () => Promise.reject(failure) });
+      const dependency = new LazyModule({
+        loader: () => Promise.reject(failure),
+        trigger: '.dependency',
+      });
       const loader = vi.fn(() => Promise.resolve(widget));
       new LazyModule({
         dependsOn: dependency,
@@ -251,10 +460,10 @@ describe('LazyModule', () => {
       const callback = () => Promise.reject(failure);
       new LazyModule({
         callback,
-        lazy: false,
         loader: () => Promise.resolve(widget),
         onError,
         trigger: '.widget',
+        when: 'idle',
       }).init();
 
       runIdle();
@@ -265,7 +474,10 @@ describe('LazyModule', () => {
   });
 
   describe('destroy', () => {
-    const setup = (config: { lazy?: boolean; on?: 'scroll' | 'click' | 'hover' }) => {
+    const setup = (config: {
+      on?: 'scroll' | 'click' | 'hover';
+      when?: 'interact' | 'idle' | 'immediate';
+    }) => {
       const [el] = render('<div class="widget"></div>');
       const loader = vi.fn(() => Promise.resolve(widget));
       const module = new LazyModule({ ...config, loader, trigger: '.widget' });
@@ -285,7 +497,7 @@ describe('LazyModule', () => {
     });
 
     it('stops loading the module when the browser is idle', async () => {
-      const { loader, module } = setup({ lazy: false });
+      const { loader, module } = setup({ when: 'idle' });
 
       module.destroy();
       runIdle();
