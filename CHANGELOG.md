@@ -1,5 +1,20 @@
 # Changelog
 
+## [4.1.0](https://github.com/digital-swing/lazy-module/compare/v4.0.0...v4.1.0) (2026-12-02)
+
+
+### Added
+
+* Add onError and destroy ([121fcea](https://github.com/digital-swing/lazy-module/commit/121fcea1a9ef46639ba346b1568f67fe55cddd1b)), closes [#863](https://github.com/digital-swing/lazy-module/issues/863)
+
+
+### Fixed
+
+* Do not load the module when the trigger matches no element ([121fcea](https://github.com/digital-swing/lazy-module/commit/121fcea1a9ef46639ba346b1568f67fe55cddd1b))
+* Load the module and its dependencies once per instance ([121fcea](https://github.com/digital-swing/lazy-module/commit/121fcea1a9ef46639ba346b1568f67fe55cddd1b))
+* Remove the click and hover listeners once the module is loaded ([121fcea](https://github.com/digital-swing/lazy-module/commit/121fcea1a9ef46639ba346b1568f67fe55cddd1b))
+* Wait for the callback before resolving the loading ([121fcea](https://github.com/digital-swing/lazy-module/commit/121fcea1a9ef46639ba346b1568f67fe55cddd1b))
+
 ## [4.0.0](https://github.com/digital-swing/lazy-module/compare/v3.0.0...v4.0.0) (2026-02-12)
 
 
