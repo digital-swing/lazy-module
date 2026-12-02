@@ -145,7 +145,7 @@ gallery.destroy();
 
 ## 💬 Changelog
 
-Please [see the CHANGELOG](https://github.com/digital-swing/ripple/blob/main/CHANGELOG.md) for more information about what has changed recently.
+Please [see the CHANGELOG](https://github.com/digital-swing/lazy-module/blob/main/CHANGELOG.md) for more information about what has changed recently.
 
 ## 🐛 Testing
 
