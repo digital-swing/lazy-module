@@ -34,7 +34,8 @@ export class IntersectionObserverFake {
     const entries = elements
       .filter((element) => this.observed.has(element))
       .map(
-        (target) => ({ isIntersecting: true, target }) as IntersectionObserverEntry
+        (target) =>
+          ({ isIntersecting: true, target }) as IntersectionObserverEntry
       );
     if (entries.length > 0) {
       this.callback(entries, this as unknown as IntersectionObserver);

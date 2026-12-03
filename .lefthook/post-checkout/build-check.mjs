@@ -20,87 +20,87 @@
  * ------------------------------------------------------------------
  */
 
-import { exec } from "child_process";
-import chalk from "chalk";
+import chalk from 'chalk';
+import { exec } from 'child_process';
 
 const argParams = process.argv;
 const gitParams = process.env.GIT_PARAMS
-	? process.env.GIT_PARAMS.split(" ")
-	: [];
+  ? process.env.GIT_PARAMS.split(' ')
+  : [];
 
-const prev = getCommitHash(argParams[2], gitParams[0], "ORIG_HEAD");
-const head = getCommitHash(argParams[3], gitParams[1], "HEAD");
+const prev = getCommitHash(argParams[2], gitParams[0], 'ORIG_HEAD');
+const head = getCommitHash(argParams[3], gitParams[1], 'HEAD');
 
 const commandsToRun = [];
 
 exec(
-	`git diff-tree -r --name-only --no-commit-id ${prev} ${head}`,
-	(error, stdout) => {
-		if (error && error.message.includes("ambiguous argument")) {
-			return;
-		}
+  `git diff-tree -r --name-only --no-commit-id ${prev} ${head}`,
+  (error, stdout) => {
+    if (error && error.message.includes('ambiguous argument')) {
+      return;
+    }
 
-		handleError(error);
+    handleError(error);
 
-		if (!stdout) {
-			return;
-		}
+    if (!stdout) {
+      return;
+    }
 
-		checkChange(stdout, "composer install", "composer.json", "composer.lock");
-		checkChange(stdout, "yarn install", "package.json", "yarn.lock");
-		checkChange(stdout, "yarn build", "resources/js", "resources/sass");
-		checkChange(stdout, "php artisan migrate", "database/migrations");
+    checkChange(stdout, 'composer install', 'composer.json', 'composer.lock');
+    checkChange(stdout, 'yarn install', 'package.json', 'yarn.lock');
+    checkChange(stdout, 'yarn build', 'resources/js', 'resources/sass');
+    checkChange(stdout, 'php artisan migrate', 'database/migrations');
 
-		notifyChanges();
-	}
+    notifyChanges();
+  }
 );
 
 function getCommitHash() {
-	return Array.prototype.find.call(arguments, (arg) => {
-		if (typeof arg === "string" && arg.length > 1) {
-			return true;
-		}
-	});
+  return Array.prototype.find.call(arguments, (arg) => {
+    if (typeof arg === 'string' && arg.length > 1) {
+      return true;
+    }
+  });
 }
 
 function handleError(error) {
-	if (error) {
-		console.error(`${chalk.red("exec error")}: ${error}`);
-		process.exit(1);
-	}
+  if (error) {
+    console.error(`${chalk.red('exec error')}: ${error}`);
+    process.exit(1);
+  }
 }
 
 function checkChange(changes, command, ...paths) {
-	for (const path of paths) {
-		if (changes.includes(path) && commandsToRun.indexOf(command) === -1) {
-			commandsToRun.push(command);
-			break;
-		}
-	}
+  for (const path of paths) {
+    if (changes.includes(path) && commandsToRun.indexOf(command) === -1) {
+      commandsToRun.push(command);
+      break;
+    }
+  }
 }
 
 function notifyChanges() {
-	if (commandsToRun.length === 0) {
-		return;
-	}
+  if (commandsToRun.length === 0) {
+    return;
+  }
 
-	exec("git config user.name", (error, stdout) => {
-		handleError(error);
+  exec('git config user.name', (error, stdout) => {
+    handleError(error);
 
-		const hey = stdout ? stdout.split(" ")[0].trim() : "Hey";
-		const log = console.log;
+    const hey = stdout ? stdout.split(' ')[0].trim() : 'Hey';
+    const log = console.log;
 
-		log();
-		log(
-			`${chalk.black.bgYellow(hey)}${chalk.yellow(
-				", you probably should run:"
-			)}`
-		);
+    log();
+    log(
+      `${chalk.black.bgYellow(hey)}${chalk.yellow(
+        ', you probably should run:'
+      )}`
+    );
 
-		for (const command of commandsToRun) {
-			log(chalk.green(command));
-		}
+    for (const command of commandsToRun) {
+      log(chalk.green(command));
+    }
 
-		log();
-	});
+    log();
+  });
 }
