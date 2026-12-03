@@ -22,7 +22,10 @@
   "publishConfig": {
     "registry": "https://registry.npmjs.org/"
   },
-  "repository": "https://github.com/digital-swing/lazy-module.git",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/digital-swing/lazy-module.git"
+  },
   "author": "Lucas Demea <lucas@digital-swing.com>",
   "license": "MIT",
   "packageManager": "pnpm@10.18.2",
@@ -36,12 +39,14 @@
     "cov": "vitest run --coverage",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit -p tsconfig.build.json && tsc --noEmit -p tsconfig.test.json",
+    "lint:package": "publint && attw --pack . --ignore-rules false-esm",
     "docs:html": "typedoc --tsconfig tsconfig.build.json --readme none --out docs/types src/index.ts",
     "docs:md": "typedoc --tsconfig tsconfig.build.json --plugin typedoc-plugin-markdown --readme none --out docs/types src/index.ts",
     "docs:dev": "vuepress dev docs",
     "docs:vue": "vuepress build docs"
   },
   "devDependencies": {
+    "@arethetypeswrong/cli": "0.18.5",
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-conventional": "21.3.0",
     "@eslint/js": "10.0.1",
@@ -50,13 +55,17 @@
     "@rollup/plugin-terser": "1.0.2",
     "@types/node": "26.6.11",
     "@vitest/coverage-v8": "5.1.2",
+    "@vitest/eslint-plugin": "1.6.28",
     "eslint": "10.16.0",
+    "eslint-plugin-compat": "7.0.2",
     "eslint-plugin-import": "2.32.0",
     "eslint-plugin-prettier": "5.5.7",
     "eslint-plugin-simple-import-sort": "14.0.0",
     "eslint-plugin-tsdoc": "0.5.4",
     "globals": "17.15.0",
     "lefthook": "2.2.4",
+    "prettier": "3.6.2",
+    "publint": "0.3.25",
     "rimraf": "6.1.4",
     "rollup": "4.69.3",
     "rollup-plugin-typescript2": "0.37.0",
@@ -66,5 +75,8 @@
     "typescript-eslint": "8.74.0",
     "vite": "8.4.1",
     "vitest": "5.1.2"
-  }
+  },
+  "browserslist": [
+    "defaults and fully supports es6-module"
+  ]
 }
