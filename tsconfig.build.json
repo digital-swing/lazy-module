@@ -4,8 +4,7 @@
   "compilerOptions": {
     "rootDir": "src",
     "sourceMap": true,
-    "declarationMap": false,
-    "declarationDir": "dist/types"
+    "declarationMap": false
   },
   "include": ["src"],
   "exclude": ["src/__mocks__", "src/__tests__"]

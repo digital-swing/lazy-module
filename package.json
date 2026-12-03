@@ -3,16 +3,21 @@
   "version": "5.0.0",
   "description": "Asynchroneously load modules when they are required",
   "type": "module",
-  "main": "./dist/index.mjs",
+  "main": "./dist/index.cjs",
   "module": "./dist/index.mjs",
-  "types": "./dist/types/index.d.ts",
+  "types": "./dist/index.d.cts",
   "exports": {
     ".": {
-      "types": "./dist/types/index.d.ts",
-      "import": "./dist/index.mjs",
-      "require": "./dist/index.cjs",
-      "default": "./dist/index.mjs"
-    }
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./package.json": "./package.json"
   },
   "files": [
     "dist"
@@ -33,13 +38,13 @@
     "node": ">=20"
   },
   "scripts": {
-    "build": "rimraf ./dist && rollup -c rollup.config.ts --configPlugin rollup-plugin-typescript2",
-    "dev": "rollup -c rollup.config.ts --configPlugin rollup-plugin-typescript2 -w",
+    "build": "tsdown",
+    "dev": "tsdown --watch",
     "test": "vitest --passWithNoTests",
     "cov": "vitest run --coverage",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit -p tsconfig.build.json && tsc --noEmit -p tsconfig.test.json",
-    "lint:package": "publint && attw --pack . --ignore-rules false-esm",
+    "lint:package": "publint && attw --pack .",
     "docs:html": "typedoc --tsconfig tsconfig.build.json --readme none --out docs/types src/index.ts",
     "docs:md": "typedoc --tsconfig tsconfig.build.json --plugin typedoc-plugin-markdown --readme none --out docs/types src/index.ts",
     "docs:dev": "vuepress dev docs",
@@ -50,9 +55,6 @@
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-conventional": "21.3.0",
     "@eslint/js": "10.0.1",
-    "@rollup/plugin-commonjs": "29.0.3",
-    "@rollup/plugin-node-resolve": "16.0.3",
-    "@rollup/plugin-terser": "1.0.2",
     "@types/node": "26.6.11",
     "@vitest/coverage-v8": "5.1.2",
     "@vitest/eslint-plugin": "1.6.28",
@@ -66,9 +68,7 @@
     "lefthook": "2.2.4",
     "prettier": "3.6.2",
     "publint": "0.3.25",
-    "rimraf": "6.1.4",
-    "rollup": "4.69.3",
-    "rollup-plugin-typescript2": "0.37.0",
+    "tsdown": "0.23.8",
     "typedoc": "0.28.20",
     "typedoc-plugin-markdown": "4.14.1",
     "typescript": "6.0.3",
