@@ -39,6 +39,7 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm build
+      - run: pnpm lint:package
       - run: pnpm cov
 
       # The badge is only published from main, on one Node version: the README reads the one of main.
