@@ -1,12 +1,12 @@
 {
   "$schema": "https://json.schemastore.org/tsconfig",
   "extends": "./tsconfig.base.json",
-  "include": [
-    "src"
-  ],
-  "exclude": [
-    "*.config.ts",
-    "src/**/__mocks__/**/*.ts",
-    "src/__tests__/**/*.ts"
-  ],
+  "compilerOptions": {
+    "rootDir": "src",
+    "sourceMap": true,
+    "declarationMap": false,
+    "declarationDir": "dist/types"
+  },
+  "include": ["src"],
+  "exclude": ["src/__mocks__", "src/__tests__"]
 }

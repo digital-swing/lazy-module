@@ -44,7 +44,12 @@ describe('LazyModule', () => {
     const [el] = render('<div class="widget"></div>');
     const loader = vi.fn(() => Promise.resolve(widget));
     const callback = vi.fn();
-    new LazyModule({ callback, loader, on: 'click', trigger: '.widget' }).init();
+    new LazyModule({
+      callback,
+      loader,
+      on: 'click',
+      trigger: '.widget',
+    }).init();
 
     el.click();
     await settle();
@@ -74,7 +79,12 @@ describe('LazyModule', () => {
       );
       const loader = vi.fn(() => Promise.resolve(widget));
       const callback = vi.fn();
-      new LazyModule({ callback, loader, trigger: '.widget', when: 'idle' }).init();
+      new LazyModule({
+        callback,
+        loader,
+        trigger: '.widget',
+        when: 'idle',
+      }).init();
 
       await settle();
       expect(loader).not.toHaveBeenCalled();
@@ -93,9 +103,15 @@ describe('LazyModule', () => {
       const requestIdle = vi.fn(() => 1);
       vi.stubGlobal('requestIdleCallback', requestIdle);
       render('<div class="widget"></div>');
-      new LazyModule({ loader: () => Promise.resolve(widget), trigger: '.widget', when: 'idle' }).init();
+      new LazyModule({
+        loader: () => Promise.resolve(widget),
+        trigger: '.widget',
+        when: 'idle',
+      }).init();
 
-      expect(requestIdle).toHaveBeenCalledWith(expect.any(Function), { timeout: 2000 });
+      expect(requestIdle).toHaveBeenCalledWith(expect.any(Function), {
+        timeout: 2000,
+      });
     });
 
     it('still loads the module in a browser without requestIdleCallback', async () => {
@@ -118,7 +134,12 @@ describe('LazyModule', () => {
       );
       const loader = vi.fn(() => Promise.resolve(widget));
       const callback = vi.fn();
-      new LazyModule({ callback, loader, trigger: '.widget', when: 'immediate' }).init();
+      new LazyModule({
+        callback,
+        loader,
+        trigger: '.widget',
+        when: 'immediate',
+      }).init();
 
       await settle();
 
@@ -298,7 +319,10 @@ describe('LazyModule', () => {
       const callback = vi.fn();
       const module = new LazyModule({
         callback,
-        loader: [() => Promise.resolve('core'), () => Promise.resolve('plugin')],
+        loader: [
+          () => Promise.resolve('core'),
+          () => Promise.resolve('plugin'),
+        ],
         trigger: '.widget',
       });
 
@@ -336,7 +360,12 @@ describe('LazyModule', () => {
         const [el] = render('<div class="widget"></div>');
         const loader = vi.fn(() => Promise.resolve(widget));
         const callback = vi.fn();
-        new LazyModule({ callback, loader, on: 'click', trigger: '.widget' }).init();
+        new LazyModule({
+          callback,
+          loader,
+          on: 'click',
+          trigger: '.widget',
+        }).init();
 
         el.dispatchEvent(new Event(type));
         await settle();
@@ -360,7 +389,13 @@ describe('LazyModule', () => {
         .mockResolvedValue(widget);
       const callback = vi.fn();
       const onError = vi.fn();
-      new LazyModule({ callback, loader, on: 'click', onError, trigger: '.widget' }).init();
+      new LazyModule({
+        callback,
+        loader,
+        on: 'click',
+        onError,
+        trigger: '.widget',
+      }).init();
 
       el.dispatchEvent(new MouseEvent('mouseenter'));
       await settle();
@@ -394,7 +429,9 @@ describe('LazyModule', () => {
       const clicks: MouseEvent[] = [];
       new LazyModule({
         callback: (_module, widgetEl) => {
-          widgetEl.addEventListener('click', (e) => clicks.push(e as MouseEvent));
+          widgetEl.addEventListener('click', (e) =>
+            clicks.push(e as MouseEvent)
+          );
         },
         loader: () => Promise.resolve(widget),
         on: 'click',
@@ -418,7 +455,12 @@ describe('LazyModule', () => {
       const [el] = render('<div class="widget"></div>');
       const loader = vi.fn(() => Promise.resolve(widget));
       const callback = vi.fn();
-      new LazyModule({ callback, loader, on: 'hover', trigger: '.widget' }).init();
+      new LazyModule({
+        callback,
+        loader,
+        on: 'hover',
+        trigger: '.widget',
+      }).init();
 
       el.dispatchEvent(new MouseEvent('mouseenter'));
       await settle();
@@ -435,7 +477,12 @@ describe('LazyModule', () => {
       const [el] = render('<a class="widget" href="#"></a>');
       const loader = vi.fn(() => Promise.resolve(widget));
       const callback = vi.fn();
-      new LazyModule({ callback, loader, on: 'hover', trigger: '.widget' }).init();
+      new LazyModule({
+        callback,
+        loader,
+        on: 'hover',
+        trigger: '.widget',
+      }).init();
 
       el.focus();
       await settle();
@@ -450,7 +497,12 @@ describe('LazyModule', () => {
       const [el] = render('<div class="widget"></div>');
       const loader = vi.fn(() => Promise.resolve(widget));
       const callback = vi.fn();
-      new LazyModule({ callback, loader, on: 'hover', trigger: '.widget' }).init();
+      new LazyModule({
+        callback,
+        loader,
+        on: 'hover',
+        trigger: '.widget',
+      }).init();
 
       el.dispatchEvent(new Event('touchstart', { bubbles: true }));
       await settle();
@@ -469,7 +521,13 @@ describe('LazyModule', () => {
         .mockResolvedValue(widget);
       const callback = vi.fn();
       const onError = vi.fn();
-      new LazyModule({ callback, loader, on: 'hover', onError, trigger: '.widget' }).init();
+      new LazyModule({
+        callback,
+        loader,
+        on: 'hover',
+        onError,
+        trigger: '.widget',
+      }).init();
 
       el.dispatchEvent(new MouseEvent('mouseenter'));
       await settle();
@@ -510,9 +568,18 @@ describe('LazyModule', () => {
         loader: dependencyLoader,
         trigger: '.dependency',
       });
-      const options = { dependsOn: dependency, on: 'click', trigger: '.widget' } as const;
-      const loaders = [vi.fn(() => Promise.resolve('a')), vi.fn(() => Promise.resolve('b'))];
-      loaders.forEach((loader) => new LazyModule({ ...options, loader }).init());
+      const options = {
+        dependsOn: dependency,
+        on: 'click',
+        trigger: '.widget',
+      } as const;
+      const loaders = [
+        vi.fn(() => Promise.resolve('a')),
+        vi.fn(() => Promise.resolve('b')),
+      ];
+      loaders.forEach((loader) =>
+        new LazyModule({ ...options, loader }).init()
+      );
 
       el.click();
       await settle();
@@ -523,15 +590,23 @@ describe('LazyModule', () => {
     });
 
     it('waits for the callback of the dependency before loading the dependent module', async () => {
-      const [el] = render('<div class="widget"></div><div class="dependency"></div>');
+      const [el] = render(
+        '<div class="widget"></div><div class="dependency"></div>'
+      );
       let finishCallback!: () => void;
       const dependency = new LazyModule({
-        callback: () => new Promise<void>((resolve) => (finishCallback = resolve)),
+        callback: () =>
+          new Promise<void>((resolve) => (finishCallback = resolve)),
         loader: () => Promise.resolve('dependency'),
         trigger: '.dependency',
       });
       const loader = vi.fn(() => Promise.resolve(widget));
-      new LazyModule({ dependsOn: dependency, loader, on: 'click', trigger: '.widget' }).init();
+      new LazyModule({
+        dependsOn: dependency,
+        loader,
+        on: 'click',
+        trigger: '.widget',
+      }).init();
 
       el.click();
       await settle();
@@ -550,7 +625,12 @@ describe('LazyModule', () => {
       const [el] = render('<div class="widget"></div>');
       const onError = vi.fn();
       const loader = () => Promise.reject(failure);
-      new LazyModule({ loader, on: 'hover', onError, trigger: '.widget' }).init();
+      new LazyModule({
+        loader,
+        on: 'hover',
+        onError,
+        trigger: '.widget',
+      }).init();
 
       el.dispatchEvent(new MouseEvent('mouseenter'));
       await settle();
@@ -587,7 +667,12 @@ describe('LazyModule', () => {
       const callback = () => {
         throw failure;
       };
-      new LazyModule({ callback, loader: () => Promise.resolve(widget), onError, trigger: '.widget' }).init();
+      new LazyModule({
+        callback,
+        loader: () => Promise.resolve(widget),
+        onError,
+        trigger: '.widget',
+      }).init();
 
       observer().intersect(el);
       await settle();
@@ -689,7 +774,10 @@ describe('LazyModule', () => {
 
     it('can be called before init', () => {
       render('<div class="widget"></div>');
-      const module = new LazyModule({ loader: () => Promise.resolve(widget), trigger: '.widget' });
+      const module = new LazyModule({
+        loader: () => Promise.resolve(widget),
+        trigger: '.widget',
+      });
 
       expect(() => module.destroy()).not.toThrow();
     });

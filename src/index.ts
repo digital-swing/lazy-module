@@ -12,15 +12,16 @@ type LoaderResults<T extends readonly LoaderFn<unknown>[]> = {
   [K in keyof T]: T[K] extends LoaderFn<infer R> ? R : never;
 };
 
-type LoaderResult<T extends LoaderType> = T extends LoaderFn<infer R>
-  ? R
-  : T extends readonly LoaderFn<unknown>[]
-  ? LoaderResults<T>
-  : never;
+type LoaderResult<T extends LoaderType> =
+  T extends LoaderFn<infer R>
+    ? R
+    : T extends readonly LoaderFn<unknown>[]
+      ? LoaderResults<T>
+      : never;
 
 export type LazyModuleConfig<
   T extends LoaderType = LoaderType,
-  E extends Element = Element
+  E extends Element = Element,
 > = {
   /**
    * Function to execute after the module has been imported.
@@ -74,7 +75,7 @@ export type LazyModuleConfig<
 
 export class LazyModule<
   const T extends LoaderType = LoaderType,
-  E extends Element = Element
+  E extends Element = Element,
 > {
   readonly trigger: NodeListOf<E>;
   readonly loader: T;

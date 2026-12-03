@@ -1,35 +1,64 @@
+name: Build & Test
+
 on:
   push:
     branches:
       - main
-      - "!renovate/pin-dependencies"
   pull_request:
-    types: [assigned, opened, synchronize, reopened, labeled]
   workflow_dispatch:
 
-name: Build & Test
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   build-test:
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
 
     strategy:
       matrix:
-        os: [ubuntu-latest]
-        node-version: [20.x, 22.x]
+        node-version: [22.x, 24.x]
+
     steps:
       - uses: actions/checkout@v5
 
       - uses: pnpm/action-setup@v4
         name: Install pnpm
-        id: pnpm-install
         with:
           run_install: false
 
       - uses: actions/setup-node@v5
         with:
           node-version: ${{ matrix.node-version }}
-          cache: "pnpm"
+          cache: 'pnpm'
+
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
+      - run: pnpm typecheck
       - run: pnpm build
-      - run: pnpm test
+      - run: pnpm cov
+
+      # The badge is only published from main, on one Node version: the README reads the one of main.
+      - name: Get coverage for badge
+        if: ${{ github.event_name == 'push' && matrix.node-version == '22.x' }}
+        run: |
+          COVERAGE="$(node -p "require('./coverage/coverage-summary.json').total.lines.pct")"
+          BRANCH="$(echo "${GITHUB_REF#refs/}" | tr '/' '_')"
+          echo "COVERAGE=${COVERAGE}" >> "$GITHUB_ENV"
+          echo "BRANCH=${BRANCH}" >> "$GITHUB_ENV"
+      - name: Create the badge
+        if: ${{ github.event_name == 'push' && matrix.node-version == '22.x' }}
+        uses: schneegans/dynamic-badges-action@v1.7.0
+        with:
+          auth: ${{ secrets.BADGE_GIST_TOKEN }}
+          gistID: 47afa2dca4215d90df6248220a886a3e
+          filename: ${{ github.event.repository.name }}__${{ env.BRANCH }}.json
+          label: Test Coverage
+          message: ${{ env.COVERAGE }}%
+          namedLogo: vitest
+          valColorRange: ${{ env.COVERAGE }}
+          minColorRange: 50
+          maxColorRange: 90
