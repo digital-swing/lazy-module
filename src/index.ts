@@ -135,8 +135,22 @@ export class LazyModule<
       });
       this._teardowns.push(() => window.cancelIdleCallback(handle));
     } else {
-      const handle = setTimeout(load);
-      this._teardowns.push(() => clearTimeout(handle));
+      // Without idle callbacks, wait for the page to finish loading, within the same bound.
+      const run = () => {
+        window.removeEventListener('load', afterLoad);
+        load();
+      };
+      const afterLoad = () => {
+        clearTimeout(timer);
+        timer = setTimeout(run);
+      };
+      let timer = setTimeout(run, IDLE_TIMEOUT);
+      if (document.readyState === 'complete') afterLoad();
+      else window.addEventListener('load', afterLoad, { once: true });
+      this._teardowns.push(() => {
+        clearTimeout(timer);
+        window.removeEventListener('load', afterLoad);
+      });
     }
   };
 
