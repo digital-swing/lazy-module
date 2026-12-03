@@ -120,10 +120,10 @@ The callback can return a promise: `load()` and the modules that depend on this 
 | `on` | The callback runs |
 | --- | --- |
 | `'scroll'` (default) | for each trigger, when that trigger enters the viewport |
-| `'click'` | for every trigger, at the first click on one of them; the click is then dispatched again, with the coordinates, button and modifier keys of the original |
+| `'click'` | for every trigger, at the first click on one of them; the click is then dispatched again, with the coordinates, button and modifier keys of the original. The module itself is fetched ahead, without running the callback, as soon as the pointer enters or presses a trigger or a trigger takes the focus |
 | `'hover'` | for every trigger, when the pointer first enters one of them, or when one of them is focused or touched |
 
-`idle` uses `requestIdleCallback`, and a timer in the browsers that do not have it. In `idle` and `immediate` modes the callback runs for every trigger. Whatever the mode, nothing is loaded when the trigger matches no element.
+`idle` uses `requestIdleCallback`, with a 2 second timeout so that a busy page still loads the module, and a timer in the browsers that do not have it. In `idle` and `immediate` modes the callback runs for every trigger. Whatever the mode, nothing is loaded when the trigger matches no element.
 
 ### Loading on demand
 

@@ -1,4 +1,10 @@
 type LoaderFn<T = unknown> = () => Promise<T>;
+
+/** Longest wait, in milliseconds, for the browser to be idle in `idle` mode. */
+const IDLE_TIMEOUT = 2000;
+
+/** Events that announce a click, on which `click` mode fetches the module ahead. */
+const PREFETCH_EVENTS = ['pointerdown', 'mouseenter', 'focusin'] as const;
 type LoaderType = LoaderFn<unknown> | readonly LoaderFn<unknown>[];
 
 // Utilitaire pour extraire le type de chaque LoaderFn dans un tuple
@@ -123,12 +129,22 @@ export class LazyModule<
 
   private _whenIdle = (load: () => void) => {
     if (typeof window.requestIdleCallback === 'function') {
-      const handle = window.requestIdleCallback(load);
+      const handle = window.requestIdleCallback(load, {
+        timeout: IDLE_TIMEOUT,
+      });
       this._teardowns.push(() => window.cancelIdleCallback(handle));
     } else {
       const handle = setTimeout(load);
       this._teardowns.push(() => clearTimeout(handle));
     }
+  };
+
+  /**
+   * Fetches the module ahead of the click, without running the callback. A failure has
+   * already been given to `onError`, and the click tries again.
+   */
+  private _prefetch = () => {
+    this._import().catch(() => undefined);
   };
 
   private _onInteraction = () => {
@@ -145,6 +161,11 @@ export class LazyModule<
         break;
       }
       case 'click':
+        // The pointer going down, entering or focusing a trigger announces a click:
+        // fetching the module then shortens the wait once the click comes.
+        PREFETCH_EVENTS.forEach((type) =>
+          this._listen(type, this._prefetch, { once: true, passive: true })
+        );
         this._listen('click', (e) => this._handled(this._handleClick(e)), {
           once: true,
         });
