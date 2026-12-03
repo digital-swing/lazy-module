@@ -12,11 +12,12 @@ pnpm install
 
 ## Checks
 
-Run them before opening a pull request; the CI runs the same ones on Node.js 20 and 22.
+Run them before opening a pull request; the CI runs the same ones on Node.js 22 and 24.
 
 ```console
 pnpm lint
-pnpm test
+pnpm typecheck
+pnpm cov
 pnpm build
 ```
 

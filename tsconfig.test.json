@@ -1,9 +1,8 @@
 {
   "extends": "./tsconfig.base.json",
   "include": [
-    "src/**/*.ts",
-    "src/**/*.test.ts",
-    "config.ts"
+    "src",
+    "*.config.ts"
   ],
   "exclude": [],
   "compilerOptions": {
@@ -13,14 +12,10 @@
       "DOM",
       "DOM.Iterable"
     ],
-    "plugins": [
-      {
-        "cacheBetweenTests": false
-      }
-    ],
     "noUnusedLocals": false,
     "noUnusedParameters": false,
     "types": [
+      "node",
       "vitest/globals"
     ]
   }

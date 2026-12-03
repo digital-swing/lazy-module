@@ -21,12 +21,10 @@ pre-commit:
   parallel: true
   commands:
     eslint:
-      glob: '*.{js,ts}'
-      run: pnpx eslint --flag unstable_native_nodejs_ts_config --flag v10_config_lookup_from_file --no-color {staged_files}
+      glob: '*.{js,cjs,mjs,ts}'
+      run: pnpm exec eslint --no-color {staged_files}
   scripts:
     'renovate-check.sh':
-      runner: bash
-    'circleci-config-validate.sh':
       runner: bash
     'validate-package-json.sh':
       runner: bash
