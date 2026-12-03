@@ -1,6 +1,0 @@
-{
-    "include": [
-        "eslint.config.ts",
-        "babel.config.ts"
-    ]
-}
