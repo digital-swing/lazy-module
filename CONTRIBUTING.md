@@ -19,6 +19,7 @@ pnpm lint
 pnpm typecheck
 pnpm cov
 pnpm build
+pnpm lint:package
 ```
 
 A change of behaviour comes with a test, written against the public API of `LazyModule` rather than its private methods.
