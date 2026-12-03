@@ -125,6 +125,64 @@ describe('LazyModule', () => {
 
       expect(loader).toHaveBeenCalledTimes(1);
     });
+
+    describe('in a browser without requestIdleCallback, while the page is loading', () => {
+      beforeEach(() => {
+        vi.useFakeTimers();
+        vi.stubGlobal('requestIdleCallback', undefined);
+        vi.spyOn(document, 'readyState', 'get').mockReturnValue('loading');
+      });
+
+      afterEach(() => {
+        vi.useRealTimers();
+      });
+
+      it('waits for the page to finish loading', async () => {
+        render('<div class="widget"></div>');
+        const loader = vi.fn(() => Promise.resolve(widget));
+        new LazyModule({ loader, trigger: '.widget', when: 'idle' }).init();
+
+        await vi.advanceTimersByTimeAsync(1000);
+        expect(loader).not.toHaveBeenCalled();
+
+        window.dispatchEvent(new Event('load'));
+        await vi.advanceTimersByTimeAsync(0);
+        expect(loader).toHaveBeenCalledTimes(1);
+
+        await vi.advanceTimersByTimeAsync(2000);
+        expect(loader).toHaveBeenCalledTimes(1);
+      });
+
+      it('loads the module after two seconds when the page never finishes loading', async () => {
+        render('<div class="widget"></div>');
+        const loader = vi.fn(() => Promise.resolve(widget));
+        new LazyModule({ loader, trigger: '.widget', when: 'idle' }).init();
+
+        await vi.advanceTimersByTimeAsync(2000);
+        expect(loader).toHaveBeenCalledTimes(1);
+
+        window.dispatchEvent(new Event('load'));
+        await vi.advanceTimersByTimeAsync(0);
+        expect(loader).toHaveBeenCalledTimes(1);
+      });
+
+      it('stops waiting when the module is destroyed', async () => {
+        render('<div class="widget"></div>');
+        const loader = vi.fn(() => Promise.resolve(widget));
+        const module = new LazyModule({
+          loader,
+          trigger: '.widget',
+          when: 'idle',
+        });
+        module.init();
+
+        module.destroy();
+        window.dispatchEvent(new Event('load'));
+        await vi.advanceTimersByTimeAsync(2000);
+
+        expect(loader).not.toHaveBeenCalled();
+      });
+    });
   });
 
   describe('when loading is immediate', () => {
