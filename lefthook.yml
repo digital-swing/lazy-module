@@ -30,8 +30,3 @@ pre-commit:
       runner: bash
     'forbidden-branch.sh':
       runner: bash
-post-checkout:
-  parallel: true
-  scripts:
-    'build-check.mjs':
-      runner: node
