@@ -89,6 +89,15 @@ describe('LazyModule', () => {
       ]);
     });
 
+    it('asks the browser to run the loading within two seconds even when it stays busy', () => {
+      const requestIdle = vi.fn(() => 1);
+      vi.stubGlobal('requestIdleCallback', requestIdle);
+      render('<div class="widget"></div>');
+      new LazyModule({ loader: () => Promise.resolve(widget), trigger: '.widget', when: 'idle' }).init();
+
+      expect(requestIdle).toHaveBeenCalledWith(expect.any(Function), { timeout: 2000 });
+    });
+
     it('still loads the module in a browser without requestIdleCallback', async () => {
       vi.stubGlobal('requestIdleCallback', undefined);
       render('<div class="widget"></div>');
@@ -321,6 +330,65 @@ describe('LazyModule', () => {
   });
 
   describe('when the module is loaded by a click', () => {
+    it.each(['pointerdown', 'mouseenter', 'focusin'])(
+      'fetches the module on %s without running the callback, then runs it on the click',
+      async (type) => {
+        const [el] = render('<div class="widget"></div>');
+        const loader = vi.fn(() => Promise.resolve(widget));
+        const callback = vi.fn();
+        new LazyModule({ callback, loader, on: 'click', trigger: '.widget' }).init();
+
+        el.dispatchEvent(new Event(type));
+        await settle();
+
+        expect(loader).toHaveBeenCalledTimes(1);
+        expect(callback).not.toHaveBeenCalled();
+
+        el.click();
+        await settle();
+
+        expect(loader).toHaveBeenCalledTimes(1);
+        expect(callback).toHaveBeenCalledWith(widget, el);
+      }
+    );
+
+    it('fetches the module again on the click when fetching it ahead failed', async () => {
+      const [el] = render('<div class="widget"></div>');
+      const loader = vi
+        .fn()
+        .mockRejectedValueOnce(new Error('offline'))
+        .mockResolvedValue(widget);
+      const callback = vi.fn();
+      const onError = vi.fn();
+      new LazyModule({ callback, loader, on: 'click', onError, trigger: '.widget' }).init();
+
+      el.dispatchEvent(new MouseEvent('mouseenter'));
+      await settle();
+      expect(onError).toHaveBeenCalledTimes(1);
+
+      el.click();
+      await settle();
+
+      expect(loader).toHaveBeenCalledTimes(2);
+      expect(callback).toHaveBeenCalledWith(widget, el);
+    });
+
+    it('leaves no unhandled rejection when fetching ahead fails without onError', async () => {
+      const [el] = render('<div class="widget"></div>');
+      // Vitest fails the run on an unhandled rejection.
+      const loader = vi.fn(() => Promise.reject(new Error('offline')));
+      new LazyModule({
+        loader,
+        on: 'click',
+        trigger: '.widget',
+      }).init();
+
+      el.dispatchEvent(new MouseEvent('mouseenter'));
+      await settle();
+      await settle();
+
+      expect(loader).toHaveBeenCalledTimes(1);
+    });
     it('gives the click back to the page with the details of the original', async () => {
       const [el] = render('<div class="widget"></div>');
       const clicks: MouseEvent[] = [];
@@ -584,6 +652,17 @@ describe('LazyModule', () => {
 
       module.destroy();
       el.click();
+      await settle();
+
+      expect(loader).not.toHaveBeenCalled();
+    });
+
+    it('stops fetching the module ahead of a click', async () => {
+      const { el, loader, module } = setup({ on: 'click' });
+
+      module.destroy();
+      el.dispatchEvent(new MouseEvent('mouseenter'));
+      el.dispatchEvent(new Event('pointerdown'));
       await settle();
 
       expect(loader).not.toHaveBeenCalled();
