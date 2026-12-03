@@ -1,5 +1,18 @@
 # Changelog
 
+## [5.0.1](https://github.com/digital-swing/lazy-module/compare/v5.0.0...v5.0.1) (2026-12-03)
+
+
+### Fixed
+
+* Give CommonJS consumers their own type declarations ([#888](https://github.com/digital-swing/lazy-module/issues/888)) ([b8bc836](https://github.com/digital-swing/lazy-module/commit/b8bc8367a8c3f0f6fefae0c3031ce532d3a047ae))
+
+
+### Optimizations
+
+* Fetch the module ahead of a click and bound the idle wait ([#880](https://github.com/digital-swing/lazy-module/issues/880)) ([e458594](https://github.com/digital-swing/lazy-module/commit/e458594aa8a7bf02acd2f8a04f88901ad283336b))
+* Wait for the page load in the idle fallback ([#886](https://github.com/digital-swing/lazy-module/issues/886)) ([9446e1b](https://github.com/digital-swing/lazy-module/commit/9446e1bc648ca57cc0a75fb805f7a36a8cb645cc))
+
 ## [5.0.0](https://github.com/digital-swing/lazy-module/compare/v4.1.0...v5.0.0) (2026-12-02)
 
 
