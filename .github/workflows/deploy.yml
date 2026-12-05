@@ -27,7 +27,7 @@ jobs:
       # A tag push always publishes; a manual run only publishes when dry-run is unchecked.
       DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry-run }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - uses: pnpm/action-setup@v4
         name: Install pnpm
