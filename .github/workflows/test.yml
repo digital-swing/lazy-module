@@ -52,7 +52,7 @@ jobs:
           echo "BRANCH=${BRANCH}" >> "$GITHUB_ENV"
       - name: Create the badge
         if: ${{ github.event_name == 'push' && matrix.node-version == '22.x' }}
-        uses: schneegans/dynamic-badges-action@v1.7.0
+        uses: schneegans/dynamic-badges-action@v1.9.0
         with:
           auth: ${{ secrets.BADGE_GIST_TOKEN }}
           gistID: 47afa2dca4215d90df6248220a886a3e
