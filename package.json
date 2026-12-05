@@ -33,7 +33,7 @@
   },
   "author": "Lucas Demea <lucas@digital-swing.com>",
   "license": "MIT",
-  "packageManager": "pnpm@10.18.2",
+  "packageManager": "pnpm@10.34.9",
   "engines": {
     "node": ">=20"
   },
