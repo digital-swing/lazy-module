@@ -64,7 +64,7 @@
     "eslint-plugin-prettier": "5.5.7",
     "eslint-plugin-simple-import-sort": "14.0.0",
     "eslint-plugin-tsdoc": "0.5.4",
-    "globals": "17.15.0",
+    "globals": "17.15.1",
     "lefthook": "2.3.3",
     "prettier": "3.10.3",
     "publint": "0.3.25",
